@@ -1,0 +1,205 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Daftar Mahasiswa | UPGRISBA Admin{% endblock %}
+
+{% block content %}
+<style>
+    /* --- STYLE DASAR --- */
+    .col-detail { display: none; } 
+    
+    .btn-toggle-eye {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #64748b;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+    }
+    .btn-toggle-eye.active {
+        background: #6366f1;
+        color: white;
+        border-color: #6366f1;
+    }
+
+    .admin-table-card { border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); overflow: hidden; background: #fff; }
+    .admin-table thead th { background: #f8f9fa; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: #6c757d; border-bottom: 1px solid #e9ecef; padding: 1.2rem 1rem; white-space: nowrap; }
+    .admin-table tbody td { padding: 1.2rem 1rem; vertical-align: middle; border-bottom: 1px solid #f1f3f5; font-size: 0.9rem; }
+    
+    .badge-npm { background: rgba(13,110,253,0.08); color: #0d6efd; font-weight: 600; padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 0.75rem; }
+    .action-btn { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; transition: all 0.25s ease; border: 1px solid #dee2e6; background: #fff; }
+    .action-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    
+    .btn-glow-premium { 
+        background: linear-gradient(45deg, #2563eb, #38bdf8); 
+        border: none; 
+        color: white !important; 
+        display: flex; 
+        align-items: center; 
+        text-decoration: none; 
+    }
+
+    .icon-add-custom {
+        font-size: 1.3rem;
+        display: inline-block;
+        animation: iconFloat 2s infinite ease-in-out;
+    }
+
+    @keyframes iconFloat {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+    }
+    
+    .search-box-minimal { position: relative; width: 250px; }
+    .search-box-minimal i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; z-index: 2; pointer-events: none; }
+    .search-input-sm { height: 45px; padding-left: 42px; border-radius: 14px; border: 1px solid #e2e8f0; background-color: #f8fafc; }
+
+    /* --- RESPONSIVE --- */
+    @media (max-width: 991.98px) {
+        .header-stack { flex-direction: row !important; justify-content: space-between !important; align-items: center !important; }
+        .btn-glow-premium span { display: none; }
+        .search-box-minimal { width: 44px !important; }
+        .search-input-sm { width: 44px !important; text-indent: -9999px; }
+    }
+</style>
+
+<div class="fade-up">
+    <div class="d-flex justify-content-between align-items-center mb-4 header-stack">
+        <div class="header-text-info">
+            <h4 class="fw-bold mb-0">Database Mahasiswa</h4>
+            <p class="text-muted small mb-0">Manajemen Data Akademik Terpadu UPGRISBA</p>
+        </div>
+
+        <div class="action-stack d-flex align-items-center gap-2">
+            <div class="search-box-minimal">
+                <i class="bi bi-search"></i>
+                <input type="text" id="mhsSearch" class="form-control search-input-sm" placeholder="Cari Nama/NPM...">
+            </div>
+
+            <button id="toggleEye" class="btn btn-toggle-eye shadow-sm" style="width: 45px; height: 45px; border-radius: 12px;" title="Tampilkan Detail">
+                <i class="bi bi-eye-slash-fill"></i>
+            </button>
+
+            <a href="{% url 'input_mahasiswa' %}" class="btn btn-primary btn-glow-premium rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow-sm">
+                <i class="bi bi-plus-circle-fill icon-add-custom"></i>
+                <span>Tambah Mahasiswa</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-table-card border shadow-sm">
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0" id="mhsTable">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Nama Mahasiswa</th>
+                        <th>Email</th>
+                        <th>NPM</th>
+                        <th>Kontak</th>
+                        <th>Jurusan</th> 
+                        <th class="col-detail">Pendidikan</th> 
+                        <th class="col-detail">Tempat Lahir</th>
+                        <th class="col-detail">Tgl Lahir</th>
+                        <th class="col-detail">Alamat</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="mhsTableBody">
+                    {% for mhs in semua_mahasiswa %}
+                    <tr class="mhs-row">
+                        <td class="ps-4"><div class="fw-bold text-dark mhs-nama">{{ mhs.nama }}</div></td>
+                        <td>{{ mhs.email|default:"-" }}</td>
+                        <td><span class="badge-npm mhs-npm">{{ mhs.npm }}</span></td>
+                        <td>
+                            {% if mhs.whatsapp %}
+                            <a href="https://wa.me/{{ mhs.whatsapp }}" target="_blank" class="text-success text-decoration-none small fw-medium">
+                                <i class="bi bi-whatsapp me-1"></i>{{ mhs.whatsapp }}
+                            </a>
+                            {% else %}-{% endif %}
+                        </td>
+                        <td class="small">{{ mhs.jurusan|default:"-" }}</td>
+                        
+                        <td class="col-detail small">{{ mhs.pendidikan_terakhir|default:"-" }}</td>
+                        
+                        <td class="col-detail small">{{ mhs.tempat_lahir|default:"-" }}</td>
+                        <td class="col-detail small">{{ mhs.tanggal_lahir|date:"d/m/Y"|default:"-" }}</td>
+                        <td class="col-detail small text-wrap" style="min-width: 150px;">{{ mhs.alamat|default:"-" }}</td>
+
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <a href="{% url 'detail_mahasiswa' mhs.id %}" class="action-btn text-info border-info-subtle" title="Lihat Data"><i class="bi bi-eye-fill"></i></a>
+                                
+                                <a href="{% url 'cetak_kartu_mahasiswa' mhs.id %}" target="_blank" class="action-btn text-primary border-primary-subtle" title="Cetak"><i class="bi bi-printer"></i></a>
+                                <a href="{% url 'edit_mahasiswa' mhs.id %}" class="action-btn text-warning border-warning-subtle" title="Edit"><i class="bi bi-pencil"></i></a>
+                                
+                                <a href="javascript:void(0)" 
+                                   onclick="konfirmasiHapus('{% url 'hapus_mahasiswa' mhs.id %}', '{{ mhs.nama|escapejs }}')" 
+                                   class="action-btn text-danger border-danger-subtle" 
+                                   title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="10" class="text-center py-5 text-muted">Belum ada data mahasiswa terdaftar.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // FUNGSI TOGGLE DETAIL (Kolom Tersembunyi)
+    const btnToggle = document.getElementById('toggleEye');
+    const eyeIcon = btnToggle.querySelector('i');
+
+    btnToggle.addEventListener('click', function() {
+        const isHidden = eyeIcon.classList.contains('bi-eye-slash-fill');
+        const detailCols = document.querySelectorAll('.col-detail');
+        
+        detailCols.forEach(col => {
+            col.style.display = isHidden ? 'table-cell' : 'none';
+        });
+
+        if (isHidden) {
+            eyeIcon.classList.replace('bi-eye-slash-fill', 'bi-eye-fill');
+            btnToggle.classList.add('active');
+        } else {
+            eyeIcon.classList.replace('bi-eye-fill', 'bi-eye-slash-fill');
+            btnToggle.classList.remove('active');
+        }
+    });
+
+    // PENCARIAN REAL-TIME
+    document.getElementById('mhsSearch').addEventListener('keyup', function() {
+        let val = this.value.toLowerCase();
+        document.querySelectorAll('.mhs-row').forEach(row => {
+            let text = row.innerText.toLowerCase();
+            row.style.display = text.includes(val) ? "" : "none";
+        });
+    });
+
+    // FUNGSI KONFIRMASI HAPUS DENGAN SWEETALERT2
+    function konfirmasiHapus(url, nama) {
+        Swal.fire({
+            title: 'Hapus Mahasiswa?',
+            text: "Anda akan menghapus data " + nama + ". Tindakan ini tidak bisa dibatalkan!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444', // Warna merah (Danger)
+            cancelButtonColor: '#64748b', // Warna abu-abu
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Redirect ke URL hapus jika dikonfirmasi
+                window.location.href = url;
+            }
+        });
+    }
+</script>
+{% endblock %}

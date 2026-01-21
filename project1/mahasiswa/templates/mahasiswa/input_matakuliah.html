@@ -1,0 +1,154 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Input Mata Kuliah | UPGRISBA{% endblock %}
+
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+    /* Styling Dropdown Select2 agar serasi dengan desain & Responsif */
+    .select2-container--default .select2-selection--multiple {
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        min-height: 45px;
+        padding: 4px 8px;
+        background-color: #fff;
+    }
+    
+    /* Memastikan Select2 mengambil lebar penuh pada layar kecil */
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-container--default.select2-container--focus .select2-selection--multiple {
+        border-color: #38bdf8;
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem rgba(56, 189, 248, 0.25);
+    }
+
+    .select2-selection__choice {
+        background-color: #38bdf8 !important;
+        border: none !important;
+        color: white !important;
+        border-radius: 5px !important;
+        padding: 2px 8px !important;
+        font-size: 0.85rem;
+        margin-top: 5px !important;
+    }
+
+    /* CSS KHUSUS TOMBOL GRADIENT */
+    .btn-gradient-blue {
+        background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
+        border: none;
+        color: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
+    }
+
+    .btn-gradient-blue:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 25px rgba(37, 99, 235, 0.3);
+        color: white;
+    }
+
+    /* Optimasi Padding Card pada Mobile */
+    @media (max-width: 768px) {
+        .card-main {
+            padding: 1.5rem !important;
+        }
+        h4 {
+            font-size: 1.25rem;
+        }
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 animate__animated animate__fadeInUp">
+        <div class="card p-4 p-md-5 rounded-4 shadow-sm border-0 bg-white card-main">
+            <div class="d-flex align-items-center mb-4">
+                <a href="{% url 'daftar_matakuliah' %}" class="btn btn-light rounded-circle shadow-sm me-3 text-dark">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <h4 class="fw-bold mb-0">{% if edit_mode %}Edit{% else %}Tambah{% endif %} Mata Kuliah</h4>
+            </div>
+
+            <form method="POST" id="formMK">
+                {% csrf_token %}
+                
+                <div class="row g-3 g-md-4">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Kode Mata Kuliah</label>
+                        {{ form.kode_mk }}
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Nama Mata Kuliah</label>
+                        {{ form.nama_mk }}
+                    </div>
+
+                    <div class="col-6 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Jumlah SKS</label>
+                        {{ form.sks }}
+                    </div>
+                    <div class="col-6 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Semester</label>
+                        {{ form.semester }}
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Dosen Pengampu Utama</label>
+                        {{ form.dosen_mk }}
+                        <div class="form-text mt-2 small">
+                            <i class="bi bi-info-circle me-1"></i> Dosen harus terdaftar di sistem.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Daftar Mahasiswa Pengambil MK</label>
+                        <div class="select2-wrapper">
+                            {{ form.mhs_mk }}
+                        </div>
+                        <div class="form-text mt-2 small text-primary fw-medium">
+                            <i class="bi bi-info-circle-fill me-1"></i> Klik untuk mencari dan memilih banyak mahasiswa.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <button type="submit" class="btn btn-gradient-blue w-100 btn-lg rounded-pill py-3 shadow">
+                        <i class="bi bi-cloud-upload-fill me-2"></i>Simpan Data Mata Kuliah
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        // Aktifkan Select2 dengan fitur pencarian yang responsif
+        $('#id_mhs_mk').select2({
+            placeholder: "— Pilih Mahasiswa —",
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('.select2-wrapper') // Menghindari masalah scroll pada mobile
+        });
+
+        // Menambahkan class Bootstrap secara dinamis ke input lainnya
+        document.querySelectorAll('input:not([type="checkbox"]), select, textarea').forEach(el => {
+            // Hindari tabrakan class dengan elemen select2
+            if (!el.classList.contains('select2-hidden-accessible')) {
+                el.classList.add('form-control', 'py-2', 'px-3');
+                if(el.tagName === 'SELECT') {
+                    el.classList.replace('form-control', 'form-select');
+                }
+                el.style.borderRadius = "10px";
+                el.style.backgroundColor = "#fcfcfc";
+            }
+        });
+    });
+</script>
+{% endblock %}

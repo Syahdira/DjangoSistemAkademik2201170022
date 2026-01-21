@@ -1,0 +1,216 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Input Data Dosen | UPGRISBA{% endblock %}
+
+{% block content %}
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    .btn-gradient-blue {
+        background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
+        border: none; color: white; font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
+    }
+    .btn-gradient-blue:hover { transform: translateY(-2px); color: white; }
+    
+    #reader {
+        width: 100%; max-width: 450px; margin: auto;
+        border: 4px solid #3b82f6 !important;
+        border-radius: 24px; overflow: hidden;
+        background-color: #000;
+    }
+    .scan-box {
+        background: white; border-radius: 20px;
+        padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    #zoom-container {
+        max-width: 400px; margin: 15px auto; padding: 10px;
+        background: #f8fafc; border-radius: 12px; display: none;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="scan-box mb-4 text-center">
+            <h5 class="fw-bold mb-3"><i class="bi bi-qr-code-scan me-2 text-primary"></i>Auto-Detect Kartu Dosen</h5>
+            
+            <div id="reader"></div>
+
+            <div id="zoom-container">
+                <label class="form-label small fw-bold text-muted d-flex justify-content-between">
+                    <span><i class="bi bi-zoom-in"></i> Zoom</span>
+                    <span id="zoom-value">1x</span>
+                </label>
+                <input type="range" class="form-range" id="zoom-slider" min="1" max="5" step="0.1" value="1">
+            </div>
+            
+            <div id="scan-status" class="mt-3 small fw-bold text-primary">Siap memindai otomatis...</div>
+            
+            <div class="d-flex justify-content-center gap-2 mt-3">
+                <button id="btnStart" class="btn btn-primary rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-camera-fill me-1"></i> Buka Kamera
+                </button>
+                <button id="btnStop" class="btn btn-danger rounded-pill px-4 shadow-sm" style="display:none;">
+                    <i class="bi bi-camera-video-off-fill me-1"></i> Matikan Kamera
+                </button>
+            </div>
+        </div>
+
+        <div class="card p-4 p-md-5 rounded-4 shadow-sm border-0 bg-white">
+            <div class="d-flex align-items-center mb-5">
+                <a href="{% url 'daftar_dosen' %}" class="btn btn-light rounded-circle me-3"><i class="bi bi-arrow-left"></i></a>
+                <h4 class="fw-bold mb-0">Formulir Data Dosen</h4>
+            </div>
+
+            <form method="POST" id="formDosen" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-4">
+                    <div class="col-md-8">
+                        <label class="form-label fw-bold small text-muted">Nama Lengkap</label>
+                        {{ form.nama }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-muted">NIDN</label>
+                        {{ form.nidn }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted">Email Institusi</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-muted">Nomor WhatsApp</label>
+                        {{ form.nohp }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-muted">Homebase</label>
+                        {{ form.homebase }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-muted">Alamat</label>
+                        {{ form.alamat }}
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <button type="submit" class="btn btn-gradient-blue w-100 btn-lg rounded-pill py-3">
+                        <i class="bi bi-cloud-upload-fill me-2"></i> Simpan Data Dosen
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Styling form otomatis
+    document.querySelectorAll('#formDosen input, #formDosen select, #formDosen textarea').forEach(el => {
+        el.classList.add('form-control');
+        el.style.borderRadius = "10px";
+    });
+
+    const html5QrCode = new Html5Qrcode("reader");
+    const statusText = document.getElementById('scan-status');
+    const zoomContainer = document.getElementById('zoom-container');
+    const zoomSlider = document.getElementById('zoom-slider');
+    const zoomValueDisplay = document.getElementById('zoom-value');
+    const beep = new Audio('https://www.soundjay.com/button/beep-07.mp3');
+    
+    let isScanning = false;
+    const SECURITY_SIGN = "UPGRISBA_2026_SECURE";
+
+    const fillForm = (decodedText) => {
+        if (isScanning) return; 
+        isScanning = true;
+        
+        try {
+            let data = JSON.parse(decodedText);
+
+            // Verifikasi Kartu
+            if (data.sign !== SECURITY_SIGN) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kartu Tidak Valid!',
+                    text: 'Tanda tangan keamanan tidak cocok.',
+                });
+                isScanning = false;
+                return;
+            }
+
+            beep.play();
+            stopCamera();
+
+            // Mapping Data
+            if (data.nama) document.querySelector('[name="nama"]').value = data.nama;
+            if (data.nidn) document.querySelector('[name="nidn"]').value = data.nidn;
+            if (data.email) document.querySelector('[name="email"]').value = data.email;
+            if (data.wa || data.nohp) document.querySelector('[name="nohp"]').value = data.wa || data.nohp;
+            if (data.homebase) document.querySelector('[name="homebase"]').value = data.homebase;
+            if (data.alamat) document.querySelector('[name="alamat"]').value = data.alamat;
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Terverifikasi!',
+                text: 'Memproses data ' + data.nama + '...',
+                showConfirmButton: false,
+                timer: 1500,
+                didOpen: () => { Swal.showLoading(); }
+            }).then(() => {
+                document.getElementById('formDosen').submit();
+            });
+
+        } catch (err) {
+            isScanning = false;
+            console.error("Scan Error:", err);
+            statusText.innerHTML = '<span class="text-danger">QR Tidak Dikenali!</span>';
+        }
+    };
+
+    const startCamera = () => {
+        isScanning = false;
+        const config = { 
+            fps: 30, 
+            qrbox: (viewWidth, viewHeight) => {
+                let size = Math.min(viewWidth, viewHeight) * 0.7;
+                return { width: size, height: size };
+            },
+        };
+
+        html5QrCode.start({ facingMode: "environment" }, config, (text) => {
+            fillForm(text);
+        }).then(() => {
+            document.getElementById('btnStart').style.display = 'none';
+            document.getElementById('btnStop').style.display = 'inline-block';
+            statusText.innerHTML = '<span class="text-success fw-bold">Kamera Aktif</span>';
+            
+            // Zoom support
+            const track = html5QrCode.getRunningTrack();
+            const caps = track.getCapabilities();
+            if (caps.zoom) {
+                zoomContainer.style.display = 'block';
+                zoomSlider.min = caps.zoom.min;
+                zoomSlider.max = caps.zoom.max;
+                zoomSlider.step = caps.zoom.step;
+                zoomSlider.oninput = (e) => {
+                    track.applyConstraints({ advanced: [{ zoom: e.target.value }] });
+                    zoomValueDisplay.innerText = e.target.value + "x";
+                };
+            }
+        }).catch(err => {
+            statusText.innerHTML = '<span class="text-danger">Gagal akses kamera!</span>';
+        });
+    };
+
+    const stopCamera = () => {
+        html5QrCode.stop().then(() => {
+            document.getElementById('btnStart').style.display = 'inline-block';
+            document.getElementById('btnStop').style.display = 'none';
+            zoomContainer.style.display = 'none';
+        }).catch(err => console.warn(err));
+    };
+
+    document.getElementById('btnStart').addEventListener('click', startCamera);
+    document.getElementById('btnStop').addEventListener('click', stopCamera);
+</script>
+{% endblock %}

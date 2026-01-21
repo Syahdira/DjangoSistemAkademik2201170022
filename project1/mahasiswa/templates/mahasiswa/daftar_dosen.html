@@ -1,0 +1,219 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Daftar Dosen | Admin UPGRISBA{% endblock %}
+
+{% block content %}
+<style>
+    /* --- STYLE UMUM --- */
+    .admin-table-card { 
+        border-radius: 18px; 
+        box-shadow: 0 8px 30px rgba(0,0,0,0.05); 
+        overflow: hidden; 
+        background: #fff; 
+    }
+    .admin-table thead th { 
+        background: #f8f9fa; 
+        font-size: 0.75rem; 
+        letter-spacing: 0.05em; 
+        text-transform: uppercase; 
+        color: #6c757d; 
+        border-bottom: 1px solid #e9ecef; 
+        padding: 1.2rem 1rem; 
+        white-space: nowrap; 
+    }
+    .admin-table tbody td { 
+        padding: 1.2rem 1rem; 
+        vertical-align: middle; 
+        border-bottom: 1px solid #f1f3f5; 
+        font-size: 0.9rem; 
+    }
+    
+    .badge-nidn { 
+        background: rgba(13,110,253,0.08); 
+        color: #0d6efd; 
+        font-weight: 600; 
+        padding: 0.45rem 0.9rem; 
+        border-radius: 999px; 
+        font-size: 0.75rem; 
+    }
+    .action-btn { 
+        width: 38px; 
+        height: 38px; 
+        display: inline-flex; 
+        align-items: center; 
+        justify-content: center; 
+        border-radius: 12px; 
+        transition: all 0.25s ease; 
+        border: 1px solid #dee2e6; 
+        background: #fff; 
+        text-decoration: none;
+    }
+    .action-btn:hover { 
+        transform: translateY(-3px); 
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+    }
+    .btn-glow-premium { 
+        background: linear-gradient(45deg, #2563eb, #38bdf8); 
+        border: none; 
+        color: white; 
+        display: flex; 
+        align-items: center; 
+        text-decoration: none; 
+    }
+    
+    .search-box-minimal { position: relative; width: 250px; }
+    .search-box-minimal i { 
+        position: absolute; 
+        left: 14px; 
+        top: 50%; 
+        transform: translateY(-50%); 
+        color: #94a3b8; 
+        z-index: 2;
+        pointer-events: none;
+    }
+    .search-input-sm { 
+        height: 45px; 
+        padding-left: 42px; 
+        border-radius: 14px; 
+        border: 1px solid #e2e8f0; 
+        background-color: #f8fafc; 
+    }
+
+    /* --- PERBAIKAN KHUSUS HP --- */
+    @media (max-width: 991.98px) {
+        .header-stack { 
+            flex-direction: row !important; 
+            justify-content: space-between !important; 
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            gap: 10px;
+        }
+        .header-text-info {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1;
+        }
+        .header-stack h4 { font-size: 1rem; margin-bottom: 0 !important; white-space: nowrap; }
+        .header-stack p { display: block !important; font-size: 0.65rem !important; margin: 0 !important; color: #94a3b8; line-height: 1.2; }
+        .action-stack { width: auto !important; flex-direction: row !important; gap: 8px !important; flex-shrink: 0; }
+        .search-box-minimal { width: 44px !important; height: 44px !important; }
+        .search-input-sm { width: 44px !important; height: 44px !important; text-indent: -9999px; cursor: pointer; }
+        .search-input-sm:focus { position: fixed; top: 70px; left: 5%; width: 90% !important; text-indent: 0; padding-left: 42px !important; z-index: 1000; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .btn-glow-premium { width: 44px !important; height: 44px !important; padding: 0 !important; justify-content: center !important; }
+        .btn-glow-premium span { display: none; }
+    }
+</style>
+
+<div class="fade-up">
+    <div class="d-flex justify-content-between align-items-center mb-4 header-stack">
+        <div class="header-text-info">
+            <h4 class="fw-bold text-dark">Data Dosen</h4>
+            <p class="text-muted small mb-0">Sistem Manajemen Tenaga Pendidik UPGRISBA</p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 action-stack">
+            <div class="search-box-minimal">
+                <i class="bi bi-search"></i>
+                <input type="text" id="dsnSearch" class="form-control search-input-sm" placeholder="Cari dosen...">
+            </div>
+
+            <a href="{% url 'input_dosen' %}" class="btn btn-primary btn-glow-premium rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow-sm">
+                <i class="bi bi-person-plus-fill"></i>
+                <span>Tambah Dosen</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-table-card border shadow-sm">
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0" id="dsnTable">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Nama Dosen</th>
+                        <th>Email</th>
+                        <th>NIDN</th>
+                        <th>Kontak (WA)</th>
+                        <th>Homebase</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="dsnTableBody">
+                    {% for dsn in semua_dosen %}
+                    <tr class="dsn-row">
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark dsn-nama">{{ dsn.nama }}</div>
+                        </td>
+                        <td class="dsn-email text-muted small">{{ dsn.email|default:"-" }}</td>
+                        <td><span class="badge-nidn dsn-nidn">{{ dsn.nidn }}</span></td>
+                        <td>
+                            {% if dsn.nohp %}
+                            <a href="javascript:void(0)" 
+                               onclick="openWaDosen('{{ dsn.nohp|escapejs }}', '{{ dsn.nama|escapejs }}', '{{ dsn.nidn|escapejs }}')" 
+                               class="text-success text-decoration-none small fw-medium">
+                                <i class="bi bi-whatsapp me-1"></i>{{ dsn.nohp }}
+                            </a>
+                            {% else %}<span class="text-muted small">-</span>{% endif %}
+                        </td>
+                        <td class="small">{{ dsn.homebase|default:"-" }}</td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <a href="{% url 'detail_dosen' dsn.id %}" class="action-btn text-info border-info-subtle" title="Lihat Profil">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'cetak_kartu_dosen' dsn.id %}" target="_blank" class="action-btn text-primary border-primary-subtle" title="Cetak">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                                <a href="{% url 'edit_dosen' dsn.id %}" class="action-btn text-warning border-warning-subtle" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="javascript:void(0)" onclick="konfirmasiHapus('{% url 'hapus_dosen' dsn.id %}', '{{ dsn.nama|escapejs }}')" class="action-btn text-danger border-danger-subtle" title="Hapus">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center py-5 text-muted small">Belum ada data dosen terdaftar.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // PENCARIAN REAL-TIME
+    document.getElementById('dsnSearch').addEventListener('keyup', function() {
+        let val = this.value.toLowerCase();
+        document.querySelectorAll('.dsn-row').forEach(row => {
+            row.style.display = row.innerText.toLowerCase().includes(val) ? "" : "none";
+        });
+    });
+
+    // WHATSAPP DOSEN
+    function openWaDosen(raw, name, nidn) {
+        let digits = String(raw).replace(/[^0-9]/g, '');
+        if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+        let message = encodeURIComponent(`Halo Bapak/Ibu ${name}, Admin UPGRISBA menghubungi terkait data (NIDN: ${nidn}).`);
+        window.open('https://wa.me/' + digits + '?text=' + message, '_blank');
+    }
+
+    // KONFIRMASI HAPUS (Pastikan fungsi ini ada di base.html atau tambahkan di sini)
+    function konfirmasiHapus(url, nama) {
+        Swal.fire({
+            title: 'Hapus Data Dosen?',
+            text: "Dosen " + nama + " akan dihapus permanen.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        });
+    }
+</script>
+{% endblock %}

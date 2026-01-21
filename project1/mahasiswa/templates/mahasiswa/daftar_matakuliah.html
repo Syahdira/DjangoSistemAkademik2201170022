@@ -1,0 +1,240 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Daftar Mata Kuliah | UPGRISBA Admin{% endblock %}
+
+{% block content %}
+<style>
+    /* --- STYLE DASAR & TOGGLE COLUMN --- */
+    .col-detail { display: none; } 
+    
+    .btn-toggle-eye {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #64748b;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+    }
+    .btn-toggle-eye.active {
+        background: #6366f1;
+        color: white;
+        border-color: #6366f1;
+    }
+
+    .admin-table-card { border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); overflow: hidden; background: #fff; }
+    .admin-table thead th { background: #f8f9fa; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; color: #6c757d; border-bottom: 1px solid #e9ecef; padding: 1.2rem 1rem; white-space: nowrap; }
+    .admin-table tbody td { padding: 1.2rem 1rem; vertical-align: middle; border-bottom: 1px solid #f1f3f5; font-size: 0.9rem; }
+    
+    .badge-kode { background: rgba(13,110,253,0.08); color: #0d6efd; font-weight: 600; padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 0.75rem; }
+    .action-btn { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; transition: all 0.25s ease; border: 1px solid #dee2e6; background: #fff; text-decoration: none; }
+    .action-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    
+    .btn-glow-premium { background: linear-gradient(45deg, #2563eb, #38bdf8); border: none; color: white !important; display: flex; align-items: center; text-decoration: none; }
+
+    /* --- SEARCH BOX --- */
+    .search-box-minimal { position: relative; width: 230px; }
+    .search-box-minimal i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; z-index: 2; pointer-events: none; }
+    .search-input-sm { height: 45px; padding-left: 42px; border-radius: 14px; border: 1px solid #e2e8f0; background-color: #f8fafc; }
+
+    /* --- KOLOM MAHASISWA & STATUS --- */
+    .badge-mhs { 
+        background: #ffffff; 
+        border: 1px solid #e2e8f0; 
+        color: #475569; 
+        font-size: 0.7rem; 
+        padding: 0.25rem 0.5rem; 
+        border-radius: 6px; 
+        margin: 2px; 
+        display: inline-block; 
+        transition: all 0.2s; 
+    }
+    .badge-mhs:hover { border-color: #6366f1; color: #6366f1; transform: scale(1.05); background: #f5f3ff; }
+    
+    .link-hover-profile {
+        transition: color 0.2s ease;
+        font-weight: 500;
+    }
+    .link-hover-profile:hover {
+        color: #6366f1 !important;
+        text-decoration: underline !important;
+    }
+
+    .empty-mhs-zone {
+        background: #fff5f5;
+        border: 1px dashed #f87171;
+        color: #991b1b;
+        padding: 10px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        text-align: center;
+    }
+
+    /* --- RESPONSIVE HP --- */
+    @media (max-width: 991.98px) {
+        .header-stack { flex-direction: row !important; justify-content: space-between !important; align-items: center !important; flex-wrap: nowrap !important; gap: 10px; }
+        .action-stack { width: auto !important; flex-direction: row !important; gap: 6px !important; flex-shrink: 0; }
+        .search-box-minimal { width: 44px !important; }
+        .search-input-sm { width: 44px !important; padding: 0 !important; text-indent: -9999px; }
+        .search-input-sm:focus { position: fixed; top: 70px; left: 5%; width: 90% !important; text-indent: 0; padding-left: 42px !important; z-index: 1000; height: 50px !important; background: white; }
+    }
+</style>
+
+<div class="fade-up">
+    <div class="d-flex justify-content-between align-items-center mb-4 header-stack">
+        <div class="header-text-info">
+            <h4 class="fw-bold text-dark">Data Mata Kuliah</h4>
+            <p class="text-muted small mb-0">Manajemen Kurikulum & Peserta Terdaftar</p>
+        </div>
+
+        <div class="action-stack d-flex align-items-center gap-2">
+            <div class="search-box-minimal">
+                <i class="bi bi-search"></i>
+                <input type="text" id="mkSearch" class="form-control search-input-sm" placeholder="Cari Nama/Kode MK...">
+            </div>
+
+            <button id="toggleEye" class="btn btn-toggle-eye shadow-sm" style="width: 45px; height: 45px; border-radius: 12px;" title="Tampilkan Peserta">
+                <i class="bi bi-eye-slash-fill"></i>
+            </button>
+
+            <a href="{% url 'input_matakuliah' %}" class="btn btn-primary btn-glow-premium rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow-sm">
+                <i class="bi bi-journal-plus"></i>
+                <span>Tambah MK</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-table-card border shadow-sm">
+        <div class="table-responsive">
+            <table class="table admin-table align-middle mb-0" id="mkTable">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Kode MK</th>
+                        <th>Nama Mata Kuliah</th>
+                        <th>SKS</th>
+                        <th>Semester</th>
+                        <th>Dosen</th>
+                        <th class="col-detail">Daftar Mahasiswa</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="mkTableBody">
+                    {% for mk in semua_mk %}
+                    <tr class="mk-row">
+                        <td class="ps-4">
+                            <span class="badge-kode mk-kode">{{ mk.kode_mk }}</span>
+                        </td>
+                        <td class="fw-bold text-dark mk-nama">{{ mk.nama_mk }}</td>
+                        <td><span class="fw-bold">{{ mk.sks }}</span></td>
+                        <td><span class="text-muted">Sem. {{ mk.semester }}</span></td>
+                        
+                        <td>
+                            <div class="small">
+                                <i class="bi bi-person-badge text-primary me-1"></i>
+                                <a href="{% url 'daftar_dosen' %}?q={{ mk.dosen_mk.nama|urlencode }}" class="text-decoration-none text-dark link-hover-profile">
+                                    {{ mk.dosen_mk.nama }}
+                                </a>
+                            </div>
+                        </td>
+                        
+                        <td class="col-detail">
+                            <div style="max-width: 250px; max-height: 120px; overflow-y: auto;">
+                                {% with mahasiswa_list=mk.mhs_mk.all %}
+                                    {% if mahasiswa_list %}
+                                        {% for mhs in mahasiswa_list %}
+                                            <a href="{% url 'list_mahasiswa' %}?q={{ mhs.nama|urlencode }}" class="badge-mhs shadow-sm text-decoration-none">
+                                                <i class="bi bi-person-check-fill text-success me-1"></i>{{ mhs.nama }}
+                                            </a>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="empty-mhs-zone">
+                                            <i class="bi bi-exclamation-triangle text-danger d-block fs-5"></i>
+                                            <span class="fw-bold">Belum Ada Peserta</span>
+                                            <p class="mb-0 text-muted" style="font-size: 0.6rem;">Sinkronkan data di menu Edit</p>
+                                        </div>
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                        </td>
+
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-2">
+                                <a href="{% url 'absen_mahasiswa' mk.id %}" class="action-btn text-success border-success-subtle shadow-sm" title="Scan Absensi">
+                                    <i class="bi bi-qr-code-scan"></i>
+                                </a>
+
+                                <a href="{% url 'ekspor_absen_word' mk.id %}" class="action-btn text-primary border-primary-subtle shadow-sm" title="Ekspor Laporan Word">
+                                    <i class="bi bi-file-earmark-word-fill"></i>
+                                </a>
+
+                                <a href="{% url 'edit_matakuliah' mk.id %}" class="action-btn text-warning border-warning-subtle shadow-sm" title="Edit Mata Kuliah">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="javascript:void(0)" onclick="konfirmasiHapus('{% url 'hapus_matakuliah' mk.id %}', '{{ mk.nama_mk|escapejs }}')" class="action-btn text-danger border-danger-subtle shadow-sm" title="Hapus Mata Kuliah">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center py-5 text-muted small">Belum ada data mata kuliah terdaftar.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // 1. FUNGSI TOGGLE TAMPILAN DETAIL MAHASISWA
+    const btnToggle = document.getElementById('toggleEye');
+    const eyeIcon = btnToggle.querySelector('i');
+
+    btnToggle.addEventListener('click', function() {
+        const isHidden = eyeIcon.classList.contains('bi-eye-slash-fill');
+        const detailCols = document.querySelectorAll('.col-detail');
+        
+        detailCols.forEach(col => {
+            col.style.display = isHidden ? 'table-cell' : 'none';
+        });
+
+        if (isHidden) {
+            eyeIcon.classList.replace('bi-eye-slash-fill', 'bi-eye-fill');
+            btnToggle.classList.add('active');
+        } else {
+            eyeIcon.classList.replace('bi-eye-fill', 'bi-eye-slash-fill');
+            btnToggle.classList.remove('active');
+        }
+    });
+
+    // 2. PENCARIAN REAL-TIME (KODE & NAMA MK)
+    document.getElementById('mkSearch').addEventListener('keyup', function() {
+        let val = this.value.toLowerCase();
+        document.querySelectorAll('.mk-row').forEach(row => {
+            let kode = row.querySelector('.mk-kode').innerText.toLowerCase();
+            let nama = row.querySelector('.mk-nama').innerText.toLowerCase();
+            row.style.display = (kode.includes(val) || nama.includes(val)) ? "" : "none";
+        });
+    });
+
+    // 3. KONFIRMASI HAPUS DENGAN SWEETALERT
+    function konfirmasiHapus(url, nama) {
+        Swal.fire({
+            title: 'Hapus Mata Kuliah?',
+            text: "Anda akan menghapus " + nama + ". Data peserta terdaftar tetap ada di database mahasiswa.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        })
+    }
+</script>
+{% endblock %}

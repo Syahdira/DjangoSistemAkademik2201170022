@@ -1,0 +1,190 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>KTM - {{ mhs.nama }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        /* Gaya Tampilan di Layar Browser */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        
+        body { 
+            background: #f1f5f9; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+
+        .card-canvas {
+            width: 85.6mm;
+            height: 54mm;
+            background-image: url("{% static 'mahasiswa/images/bg_kartu.png' %}");
+            background-size: cover;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            /* Memastikan warna latar muncul saat diprint */
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .photo-area {
+            position: absolute;
+            top: 15.2mm; 
+            left: 4.8mm; 
+            width: 22.2mm; 
+            height: 30.2mm;
+            background: #fff;
+            border: 2px solid #00529C; 
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+        .photo-area img { width: 100%; height: 100%; object-fit: cover; }
+
+        .info-container {
+            position: absolute;
+            top: 24.5mm;    
+            left: 34.2mm;   
+            width: 49mm;
+            color: #1a1a1a;
+            z-index: 10;
+        }
+
+        .info-row {
+            display: grid;
+            grid-template-columns: 52px 8px 1fr; 
+            font-size: 6.8pt;  
+            font-weight: 800;
+            line-height: 1.9; 
+            text-transform: uppercase;
+        }
+
+        .qr-area {
+            position: absolute;
+            bottom: 6mm;    
+            right: 5.5mm;
+            width: 38px;
+            height: 38px;
+            background: white;
+            padding: 1.5px;
+            border: 0.5px solid #ddd;
+            z-index: 10;
+        }
+        .qr-area img { width: 100%; height: 100%; }
+
+        /* Navigasi Tombol */
+        .button-group {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-print { background: #00529C; }
+        .btn-save { background: #28a745; }
+
+        /* ============================================================
+           PENGATURAN KHUSUS CETAK (PRINT) 
+           ============================================================ */
+        @media print {
+            /* Sembunyikan semua elemen kecuali kartu */
+            body { 
+                background: none !important; 
+                padding: 0; 
+                margin: 0; 
+                display: block; /* Mengembalikan display agar posisi margin kertas benar */
+            }
+
+            .button-group, .btn { 
+                display: none !important; 
+            }
+
+            .card-canvas {
+                box-shadow: none !important;
+                border: none !important;
+                position: absolute;
+                top: 0;
+                left: 0;
+                margin: 0;
+            }
+
+            /* Pengaturan halaman untuk menghilangkan header/footer browser */
+            @page {
+                size: 85.6mm 54mm;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-canvas" id="kartuMahasiswa">
+        <div class="photo-area">
+            {% if mhs.foto %}
+                <img src="{{ mhs.foto.url }}" alt="Foto">
+            {% else %}
+                <div style="font-size: 6pt; color: #ccc;">FOTO</div>
+            {% endif %}
+        </div>
+
+        <div class="info-container">
+            <div class="info-row">
+                <span>NAMA</span><span>:</span><span>{{ mhs.nama }}</span>
+            </div>
+            <div class="info-row">
+                <span>NPM</span><span>:</span><span>{{ mhs.npm }}</span>
+            </div>
+            <div class="info-row">
+                <span>JURUSAN</span><span>:</span><span>{{ mhs.jurusan }}</span>
+            </div>
+            <div class="info-row">
+                <span>NO.HP</span><span>:</span><span>{{ mhs.whatsapp }}</span>
+            </div>
+        </div>
+
+        <div class="qr-area">
+            <img src="data:image/png;base64,{{ qr_code }}" alt="QR Code">
+        </div>
+    </div>
+
+    <div class="button-group">
+        <button onclick="window.print()" class="btn btn-print">CETAK KARTU</button>
+        <button onclick="downloadKartu()" class="btn btn-save">SIMPAN PNG</button>
+    </div>
+
+    <script>
+        function downloadKartu() {
+            const element = document.getElementById("kartuMahasiswa");
+            html2canvas(element, {
+                scale: 4,
+                useCORS: true,
+                backgroundColor: null
+            }).then(canvas => {
+                const link = document.createElement("a");
+                link.download = "KTM_{{ mhs.npm }}.png";
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+    </script>
+
+</body>
+</html>

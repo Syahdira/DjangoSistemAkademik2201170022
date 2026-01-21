@@ -1,0 +1,116 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Profil Saya | UPGRISBA{% endblock %}
+
+{% block content %}
+<div class="container py-4 animate__animated animate__fadeIn">
+    <div class="row g-4">
+        
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-0 overflow-hidden">
+                <div class="bg-primary p-3 d-flex align-items-center justify-content-center text-white">
+                    <i class="bi bi-patch-check-fill me-2"></i>
+                    <span class="fw-bold">Status Akun Terverifikasi</span>
+                </div>
+
+                <div class="p-4">
+                    <div class="mb-3 position-relative d-inline-block">
+                        {% if user_data.foto %}
+                            <img src="{{ user_data.foto.url }}" class="rounded-4 shadow-sm border border-4 border-white" 
+                                 style="width: 180px; height: 220px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-light border rounded-4 d-flex align-items-center justify-content-center mx-auto" 
+                                 style="width: 180px; height: 220px;">
+                                <i class="bi bi-person-fill text-secondary" style="font-size: 5rem;"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <h4 class="fw-bold text-dark mb-1 text-uppercase">{{ user_data.nama }}</h4>
+                    <div class="badge bg-primary-subtle text-primary px-4 py-2 rounded-pill mb-4" style="font-size: 0.9rem;">
+                        {% if mhs %} NPM: {{ mhs.npm }} {% else %} NIDN: {{ dsn.nidn }} {% endif %}
+                    </div>
+
+                    <hr class="opacity-50">
+
+                    <form method="POST" enctype="multipart/form-data" id="photoForm">
+                        {% csrf_token %}
+                        {% if not user_data.foto %}
+                            <div class="mb-3 text-start">
+                                <label class="small fw-bold text-muted mb-1">Unggah Foto Profil:</label>
+                                <input type="file" name="foto" class="form-control rounded-pill shadow-sm" accept="image/*" required onchange="document.getElementById('uploadBtn').style.display='block'">
+                            </div>
+                            <button type="submit" id="uploadBtn" class="btn btn-primary w-100 rounded-pill py-2 shadow-sm fw-bold animate__animated animate__bounceIn" style="display: none;">
+                                <i class="bi bi-cloud-arrow-up-fill me-2"></i>Simpan Foto
+                            </button>
+                        {% else %}
+                            <div class="p-2 bg-success-subtle text-success rounded-pill small fw-bold mb-2">
+                                <i class="bi bi-shield-check me-2"></i>Pas Foto Terverifikasi
+                            </div>
+                            <p class="text-muted" style="font-size: 0.75rem;">Silakan hubungi bagian IT/Akademik untuk melakukan perubahan pas foto kartu.</p>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                <div class="card-header bg-white py-3 border-0 d-flex align-items-center">
+                    <i class="bi bi-person-lines-fill text-primary me-2 fs-5"></i>
+                    <h5 class="fw-bold mb-0 text-primary">Informasi Personal {{ tipe_user }}</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4 text-start">
+                        <div class="col-md-6">
+                            <label class="small text-muted text-uppercase fw-bold d-block mb-1">
+                                {% if mhs %} Program Studi {% else %} Homebase / Departemen {% endif %}
+                            </label>
+                            <div class="p-2 bg-light rounded-3 fw-bold text-dark border-start border-3 border-primary">
+                                {% if mhs %}
+                                    {{ mhs.jurusan|default:"-" }}
+                                {% else %}
+                                    {{ dsn.homebase|default:"-" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-muted text-uppercase fw-bold d-block mb-1">Email Resmi</label>
+                            <div class="p-2 bg-light rounded-3 text-dark">{{ user_data.email|default:"-" }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-muted text-uppercase fw-bold d-block mb-1">Nomor Telepon / WA</label>
+                            <div class="p-2 bg-light rounded-3 text-dark">
+                                <i class="bi bi-whatsapp text-success me-2"></i>
+                                {% if mhs %}
+                                    {{ mhs.whatsapp|default:"-" }}
+                                {% else %}
+                                    {{ dsn.nohp|default:"-" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="small text-muted text-uppercase fw-bold d-block mb-1">Status Keaktifan</label>
+                            <div class="p-2 bg-light rounded-3 text-dark">
+                                <span class="badge bg-success">Aktif</span>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="small text-muted text-uppercase fw-bold d-block mb-1">Alamat Domisili</label>
+                            <div class="p-3 bg-light rounded-3 text-dark">{{ user_data.alamat|default:"-" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex justify-content-between align-items-center opacity-75">
+                <p class="small text-muted mb-0"><i class="bi bi-shield-lock me-1"></i> Data dilindungi sistem enkripsi UPGRISBA</p>
+                <div class="badge bg-success-subtle text-success px-3 py-2" style="font-size: 0.7rem;">
+                    <i class="bi bi-cloud-check-fill me-1"></i> Sinkronisasi Cloud: Aktif
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

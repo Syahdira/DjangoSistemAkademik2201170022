@@ -1,0 +1,341 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block content %}
+<style>
+    :root {
+        --primary-soft: #6366f1;
+        --holiday-red: #ef4444;
+    }
+
+    /* 1. Profil Widget */
+    .profile-interactive {
+        display: flex;
+        align-items: center;
+        background: white;
+        padding: 4px;
+        border-radius: 30px;
+        cursor: pointer;
+        transition: all 0.4s ease;
+        max-width: 48px; 
+        border: 1px solid #edf2f7;
+        overflow: hidden;
+    }
+
+    .profile-interactive.active {
+        max-width: 220px;
+        padding-right: 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .profile-avatar {
+        min-width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        overflow: hidden;
+    }
+
+    /* 2. Kartu Statistik */
+    .stat-card {
+        border: none;
+        border-radius: 16px;
+        background: white;
+        padding: 20px !important;
+        transition: all 0.3s ease;
+        border: 1px solid #f1f5f9;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 20px rgba(0,0,0,0.05);
+    }
+
+    .icon-box-small {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 15px;
+    }
+
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: #1e293b;
+        margin-bottom: 2px;
+    }
+
+    /* 3. Konten Card */
+    .content-card-slim {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        border: 1px solid #f1f5f9;
+        height: 100%;
+    }
+
+    /* 4. Kalender Interaktif */
+    .calendar-table td {
+        font-size: 0.85rem;
+        padding: 10px 0;
+        position: relative;
+        width: 14.28%;
+    }
+
+    .holiday-date {
+        color: var(--holiday-red) !important;
+        font-weight: 700;
+    }
+
+    .current-day-small {
+        background: var(--primary-soft);
+        color: white !important;
+        width: 30px;
+        height: 30px;
+        line-height: 30px;
+        margin: auto;
+        border-radius: 50%;
+        font-weight: 600;
+    }
+
+    .cal-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid #edf2f7;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .cal-btn:hover {
+        background: #f1f5f9;
+        color: var(--primary-soft);
+    }
+
+    [data-holiday]:hover::after {
+        content: attr(data-holiday);
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #1e293b;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-size: 9px;
+        white-space: nowrap;
+        z-index: 100;
+    }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark">Dashboard Utama</h5>
+            <p class="text-muted small mb-0">Monitor data akademik UPGRISBA.</p>
+        </div>
+        
+        <div class="profile-interactive" id="profileWidget">
+            <div class="profile-avatar">
+                {% if user.profile.foto %}
+                    <img src="{{ user.profile.foto.url }}" style="width:100%; height:100%; object-fit:cover;">
+                {% else %}
+                    <i class="bi bi-person-fill"></i>
+                {% endif %}
+            </div>
+            <div class="profile-info ms-2">
+                <p class="fw-bold mb-0" style="font-size: 0.8rem;">{{ user.username }}</p>
+                <span class="text-success" style="font-size: 0.65rem;"><i class="bi bi-circle-fill me-1"></i>Online</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="icon-box-small bg-primary-subtle"><i class="bi bi-mortarboard-fill fs-4 text-primary"></i></div>
+                <h2 class="stat-value counter" data-target="{{ total_mahasiswa }}">0</h2>
+                <p class="text-muted small fw-medium mb-0 text-uppercase">Mahasiswa</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="icon-box-small bg-warning-subtle"><i class="bi bi-person-workspace fs-4 text-warning"></i></div>
+                <h2 class="stat-value counter" data-target="{{ total_dosen }}">0</h2>
+                <p class="text-muted small fw-medium mb-0 text-uppercase">Dosen</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="icon-box-small bg-success-subtle"><i class="bi bi-journal-text fs-4 text-success"></i></div>
+                <h2 class="stat-value counter" data-target="{{ total_mk }}">0</h2>
+                <p class="text-muted small fw-medium mb-0 text-uppercase">Mata Kuliah</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="content-card-slim">
+                <h6 class="fw-bold mb-4 text-dark small text-uppercase"><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Proporsi Data Akademik</h6>
+                <div style="height: 250px; position: relative;">
+                    <canvas id="mainDoughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="content-card-slim">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="cal-btn" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></div>
+                        <h6 class="fw-bold m-0 small text-uppercase" id="monthNameDisplay" style="min-width: 90px; text-align: center;"></h6>
+                        <div class="cal-btn" onclick="changeMonth(1)"><i class="bi bi-chevron-right"></i></div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary border-0 px-3 py-2" id="yearDisplay"></span>
+                </div>
+                
+                <table class="table table-borderless text-center calendar-table mb-0">
+                    <thead>
+                        <tr class="text-muted fw-bold" style="font-size: 0.7rem;">
+                            <th class="text-danger">MI</th><th>SE</th><th>SE</th><th>RA</th><th>KA</th><th>JU</th><th>SA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calendar-body"></tbody>
+                </table>
+                <div class="mt-3 py-2 px-3 rounded-3 bg-light d-flex justify-content-between align-items-center">
+                    <span class="small text-muted fw-bold" id="clock">00:00:00 WIB</span>
+                    <i class="bi bi-clock-fill text-primary"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // 1. DATA LIBUR NASIONAL 2026
+    const holidays = {
+        "01-01": "Tahun Baru 2026", "01-20": "Isra Mi'raj", "02-17": "Tahun Baru Imlek",
+        "03-25": "Hari Raya Nyepi", "03-31": "Idul Fitri 1447 H", "04-01": "Cuti Bersama",
+        "05-01": "Hari Buruh", "05-14": "Kenaikan Yesus Kristus", "05-22": "Hari Raya Waisak",
+        "06-01": "Hari Lahir Pancasila", "08-17": "Hari Kemerdekaan RI"
+    };
+
+    // 2. COUNTER ANIMASI ANGKA
+    const counters = document.querySelectorAll('.counter');
+    counters.forEach(counter => {
+        const target = +counter.getAttribute('data-target');
+        let count = 0;
+        const update = () => {
+            if (count < target) { 
+                count += target/50; 
+                counter.innerText = Math.ceil(count); 
+                setTimeout(update, 20); 
+            } else { counter.innerText = target; }
+        };
+        update();
+    });
+
+    // 3. GRAFIK PREMIUM (GRADIENT & ANIMASI)
+    const ctx = document.getElementById('mainDoughnutChart').getContext('2d');
+    
+    // Gradien Warna
+    const gMhs = ctx.createLinearGradient(0, 0, 0, 400);
+    gMhs.addColorStop(0, '#6366f1'); gMhs.addColorStop(1, '#818cf8');
+    
+    const gDsn = ctx.createLinearGradient(0, 0, 0, 400);
+    gDsn.addColorStop(0, '#f59e0b'); gDsn.addColorStop(1, '#fbbf24');
+    
+    const gMk = ctx.createLinearGradient(0, 0, 0, 400);
+    gMk.addColorStop(0, '#10b981'); gMk.addColorStop(1, '#34d399');
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Mahasiswa', 'Dosen', 'Mata Kuliah'],
+            datasets: [{
+                data: [{{ total_mahasiswa }}, {{ total_dosen }}, {{ total_mk }}],
+                backgroundColor: [gMhs, gDsn, gMk],
+                borderWidth: 0,
+                borderRadius: 10,
+                spacing: 5,
+                hoverOffset: 15
+            }]
+        },
+        options: { 
+            maintainAspectRatio: false, 
+            cutout: '82%', 
+            animation: { animateScale: true, animateRotate: true, duration: 2000, easing: 'easeOutQuart' },
+            plugins: { 
+                legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20, font: { size: 12, weight: '600' } } }
+            }
+        }
+    });
+
+    // 4. KALENDER INTERAKTIF
+    let currentNavDate = new Date(); 
+
+    function renderCalendar(date) {
+        const month = date.getMonth();
+        const year = date.getFullYear();
+        const realToday = new Date();
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        
+        document.getElementById('monthNameDisplay').innerText = monthNames[month];
+        document.getElementById('yearDisplay').innerText = year;
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const totalDays = new Date(year, month + 1, 0).getDate();
+        const tbody = document.getElementById('calendar-body');
+        tbody.innerHTML = '';
+
+        let row = document.createElement('tr');
+        for (let i = 0; i < firstDay; i++) row.appendChild(document.createElement('td'));
+
+        for (let day = 1; day <= totalDays; day++) {
+            if ((firstDay + day - 1) % 7 === 0 && day !== 1) {
+                tbody.appendChild(row);
+                row = document.createElement('tr');
+            }
+
+            let cell = document.createElement('td');
+            let dateKey = `${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            let holidayName = holidays[dateKey];
+            let isSunday = (firstDay + day - 1) % 7 === 0;
+            let isToday = day === realToday.getDate() && month === realToday.getMonth() && year === realToday.getFullYear();
+            
+            cell.innerHTML = isToday ? `<div class="current-day-small">${day}</div>` : day;
+
+            if (holidayName || isSunday) {
+                cell.classList.add('holiday-date');
+                if (holidayName) cell.setAttribute('data-holiday', holidayName);
+            }
+            row.appendChild(cell);
+        }
+        tbody.appendChild(row);
+    }
+
+    function changeMonth(step) {
+        currentNavDate.setMonth(currentNavDate.getMonth() + step);
+        renderCalendar(currentNavDate);
+    }
+
+    // 5. INISIALISASI JAM & WIDGET
+    setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString('id-ID') + " WIB"; }, 1000);
+    document.getElementById('profileWidget').onclick = function() { this.classList.toggle('active'); };
+    
+    renderCalendar(currentNavDate);
+</script>
+{% endblock %}

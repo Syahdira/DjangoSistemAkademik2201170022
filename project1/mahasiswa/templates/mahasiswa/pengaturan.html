@@ -1,0 +1,313 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Pengaturan Sistem | UPGRISBA{% endblock %}
+
+{% block content %}
+<style>
+    /* Global Soft Transitions */
+    .card { transition: all 0.3s ease; border: none; }
+    
+    /* Input & Password Styling */
+    .form-control:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 0 0.25rem rgba(56, 189, 248, 0.1);
+    }
+
+    /* Modern Switch */
+    .form-check-input {
+        width: 45px !important;
+        height: 22px !important;
+        cursor: pointer;
+    }
+    .form-check-input:checked {
+        background-color: #2563eb !important;
+        border-color: #2563eb !important;
+    }
+
+    /* Slim Export Card */
+    .export-slim-card {
+        background: white;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 15px;
+    }
+
+    /* Zona Bahaya (Danger Zone) */
+    .danger-zone-card {
+        background: linear-gradient(145deg, #ffffff, #fffafa);
+        border: 1px solid #fee2e2 !important;
+        position: relative;
+        overflow: hidden;
+    }
+    .danger-zone-card::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 4px;
+        background: repeating-linear-gradient(45deg, #fee2e2, #fee2e2 10px, #f87171 10px, #f87171 20px);
+    }
+
+    .btn-reset-outline {
+        border: 1.5px solid #f87171;
+        color: #dc2626;
+        background: white;
+        transition: all 0.2s;
+        font-weight: 500;
+    }
+    .btn-reset-outline:hover {
+        background-color: #dc2626;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .fade-up { animation: fadeInUp 0.5s ease-out; }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<div class="container-fluid fade-up">
+    <div class="mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <h4 class="fw-bold mb-0 text-dark">Pengaturan Sistem</h4>
+            <p class="text-muted small mb-0">Kelola identitas admin, keamanan, dan data akun.</p>
+        </div>
+
+        <div class="card shadow-sm export-slim-card">
+            <div class="card-body py-2 px-3">
+                <form action="{% url 'export_excel' %}" method="GET" class="d-flex align-items-center gap-2">
+                    <div class="d-none d-lg-block me-2">
+                        <i class="bi bi-file-earmark-arrow-down-fill text-primary fs-5"></i>
+                    </div>
+                    <select name="tipe" class="form-select form-select-sm rounded-pill border-0 bg-light px-3" style="width: 150px; font-size: 0.8rem; height: 35px;">
+                        <option value="mahasiswa">Akun Mahasiswa</option>
+                        <option value="dosen">Akun Dosen</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm" style="height: 35px; font-size: 0.8rem;">
+                        <i class="bi bi-download me-1"></i> Download Akun
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 text-center h-100">
+                    <div class="mb-3">
+                        <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mx-auto shadow-sm" style="width: 140px; height: 140px; overflow: hidden; border: 4px solid #fff;">
+                            <img id="profilePreview" 
+                                 src="{% if profile.foto %}{{ profile.foto.url }}{% else %}https://ui-avatars.com/api/?name={{ user.username }}&background=0D6EFD&color=fff{% endif %}" 
+                                 class="w-100 h-100 object-fit-cover">
+                        </div>
+                    </div>
+                    <h5 class="fw-bold mb-1">{{ user.username }}</h5>
+                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 mb-3">Administrator</span>
+                    
+                    <input type="file" id="imageInput" name="foto_profil" accept="image/*" class="d-none">
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-4" onclick="document.getElementById('imageInput').click()">
+                        <i class="bi bi-camera me-2"></i>Ganti Foto Profil
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 h-100">
+                    <h5 class="fw-bold mb-4"><i class="bi bi-shield-lock me-2 text-primary"></i>Keamanan & Identitas</h5>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Username</label>
+                            <input type="text" class="form-control rounded-3 bg-light" value="{{ user.username }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Email Aktif</label>
+                            <input type="email" name="email" class="form-control rounded-3" value="{{ user.email }}">
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <hr class="opacity-25">
+                            <h6 class="fw-bold small text-uppercase text-primary mb-3">Ubah Kata Sandi</h6>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Password Lama</label>
+                            <div class="input-group">
+                                <input type="password" name="password_lama" id="password_lama" class="form-control rounded-start-3" placeholder="••••••••">
+                                <button class="btn btn-outline-secondary border-start-0" type="button" onclick="togglePassword('password_lama', 'eye_lama')">
+                                    <i class="bi bi-eye-slash" id="eye_lama"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Password Baru</label>
+                            <div class="input-group">
+                                <input type="password" name="password_baru" id="password_baru" class="form-control rounded-start-3" placeholder="••••••••">
+                                <button class="btn btn-outline-secondary border-start-0" type="button" onclick="togglePassword('password_baru', 'eye_baru')">
+                                    <i class="bi bi-eye-slash" id="eye_baru"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-5 text-end">
+                        <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-sm" style="background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%); border: none;">
+                            Simpan Semua Perubahan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="row mt-4 g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3 text-success"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Pusat Ekspor Data (Laporan)</h5>
+                <p class="text-muted small mb-4">Unduh data database dalam format Excel (.xlsx) atau CSV (.csv) untuk laporan eksternal.</p>
+                
+                <div class="row g-3">
+                    <div class="col-md-4 text-center border-end">
+                        <div class="fw-bold small mb-2">MAHASISWA</div>
+                        <div class="d-grid gap-2 px-2">
+                            <a href="{% url 'ekspor_data_pusat' %}?tipe=mahasiswa&format=excel" class="btn btn-sm btn-success rounded-pill"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+                            <a href="{% url 'ekspor_data_pusat' %}?tipe=mahasiswa&format=csv" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-filetype-csv"></i> CSV</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center border-end">
+                        <div class="fw-bold small mb-2">DOSEN</div>
+                        <div class="d-grid gap-2 px-2">
+                            <a href="{% url 'ekspor_data_pusat' %}?tipe=dosen&format=excel" class="btn btn-sm btn-success rounded-pill"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+                            <a href="{% url 'ekspor_data_pusat' %}?tipe=dosen&format=csv" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-filetype-csv"></i> CSV</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="fw-bold small mb-2">MATA KULIAH</div>
+                        <div class="d-grid gap-2 px-2">
+                            <a href="{% url 'ekspor_data_pusat' %}?tipe=mk&format=excel" class="btn btn-sm btn-success rounded-pill"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+                            <a href="{% url 'ekspor_data_pusat' %}?tipe=mk&format=csv" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-filetype-csv"></i> CSV</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100" style="background: linear-gradient(135deg, #2563eb, #6366f1); color: white;">
+                <h5 class="fw-bold mb-2"><i class="bi bi-robot me-2"></i>Asisten AI Gemini</h5>
+                <p class="small mb-4 opacity-75">Gunakan kecerdasan buatan untuk membantu analisis data atau bertanya seputar administrasi UPGRISBA.</p>
+                <div class="mt-auto">
+                    <a href="{% url 'asisten_ai' %}" class="btn btn-light w-100 rounded-pill fw-bold text-primary shadow">
+                        Buka Chat AI <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mt-4 g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-robot me-2 text-primary"></i>Kendali Bot & Notifikasi</h5>
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 py-3 border-bottom">
+                        <div>
+                            <h6 class="mb-1 fw-bold">Notifikasi Email</h6>
+                            <p class="mb-0 small text-muted">Laporan aktivitas harian ke email.</p>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" onchange="updateStatus('email', this.checked)" {% if profile.notifikasi_email %}checked{% endif %}>
+                        </div>
+                    </div>
+
+                    <div class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 py-3">
+                        <div>
+                            <h6 class="mb-1 fw-bold">Bot Telegram Aktif</h6>
+                            <p class="mb-0 small text-muted">Izinkan input data melalui Telegram.</p>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" onchange="updateStatus('bot', this.checked)" {% if profile.bot_telegram_aktif %}checked{% endif %}>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100 danger-zone-card">
+                <h5 class="fw-bold mb-2 text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Zona Bahaya</h5>
+                <p class="text-muted small mb-4">Penghapusan data bersifat permanen dan tidak dapat dibatalkan.</p>
+                
+                <div class="row g-2">
+                    <div class="col-md-4"><button onclick="confirmReset('mahasiswa', 'Mahasiswa')" class="btn btn-sm btn-reset-outline w-100 rounded-3 py-2">Reset Mhs</button></div>
+                    <div class="col-md-4"><button onclick="confirmReset('dosen', 'Dosen')" class="btn btn-sm btn-reset-outline w-100 rounded-3 py-2">Reset Dosen</button></div>
+                    <div class="col-md-4"><button onclick="confirmReset('matakuliah', 'MK')" class="btn btn-sm btn-reset-outline w-100 rounded-3 py-2">Reset MK</button></div>
+                    <div class="col-12 mt-2">
+                        <button onclick="confirmReset('semua', 'SEMUA DATA')" class="btn btn-danger btn-sm w-100 rounded-3 py-2 fw-bold">KOSONGKAN SEMUA DATABASE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="resetForm" action="{% url 'reset_database' %}" method="POST" style="display: none;">
+    {% csrf_token %}<input type="hidden" name="kategori" id="resetKategori">
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // AJAX Update Status Bot/Email
+    function updateStatus(tipe, status) {
+        const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+        let url = tipe === 'bot' ? "{% url 'update_bot_status' %}" : "{% url 'update_notifikasi' %}";
+
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify({ 'status': status, 'tipe': tipe })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') toast.fire({ icon: 'success', title: 'Pengaturan disimpan' });
+        });
+    }
+
+    // Toggle Password Visibility
+    function togglePassword(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.replace("bi-eye-slash", "bi-eye");
+        } else {
+            input.type = "password";
+            icon.classList.replace("bi-eye", "bi-eye-slash");
+        }
+    }
+
+    // Konfirmasi Reset Database
+    function confirmReset(kat, lab) {
+        Swal.fire({
+            title: 'Hapus ' + lab + '?',
+            icon: 'warning',
+            text: 'Tindakan ini permanen!',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            confirmButtonText: 'Ya, Hapus Data!'
+        }).then((res) => {
+            if (res.isConfirmed) {
+                document.getElementById('resetKategori').value = kat;
+                document.getElementById('resetForm').submit();
+            }
+        });
+    }
+
+    // Image Preview saat pilih file
+    document.getElementById('imageInput').onchange = function(evt) {
+        const [file] = this.files;
+        if (file) document.getElementById('profilePreview').src = URL.createObjectURL(file);
+    }
+</script>
+{% endblock %}

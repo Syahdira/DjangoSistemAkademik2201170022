@@ -1,0 +1,95 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Jadwal Mengajar | UPGRISBA{% endblock %}
+
+{% block content %}
+<div class="container py-4 animate__animated animate__fadeIn">
+    
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-0">Mata Kuliah Diampu</h4>
+            <p class="text-muted small mb-0">Daftar jadwal mengajar Bapak/Ibu <strong>{{ dsn.nama }}</strong></p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="btn btn-light shadow-sm rounded-pill px-4 fw-bold">
+            <i class="bi bi-arrow-left me-2"></i>Dashboard
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-primary py-3 border-0 d-flex align-items-center justify-content-between text-white">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-book-half me-2"></i>Kelola Mata Kuliah
+            </h5>
+            <span class="badge bg-white text-primary fw-bold px-3 py-2 rounded-pill shadow-sm">
+                {{ mk_diampu.count }} Mata Kuliah
+            </span>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-uppercase small fw-bold">
+                        <tr>
+                            <th class="ps-4 py-3" style="width: 15%">Kode MK</th>
+                            <th style="width: 40%">Informasi Mata Kuliah</th>
+                            <th class="text-center" style="width: 10%">SKS</th>
+                            <th class="text-center" style="width: 10%">Semester</th>
+                            <th class="text-center" style="width: 25%">Aksi Manajemen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mk in mk_diampu %}
+                        <tr>
+                            <td class="ps-4 py-3 fw-bold text-primary">{{ mk.kode_mk }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ mk.nama_mk }}</div>
+                                <div class="text-muted small d-flex align-items-center">
+                                    <i class="bi bi-people-fill me-2"></i> {{ mk.mhs_mk.count }} Mahasiswa Terdaftar
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill">
+                                    {{ mk.sks }} SKS
+                                </span>
+                            </td>
+                            <td class="text-center fw-bold">{{ mk.semester }}</td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a href="{% url 'absen_mahasiswa' mk.id %}" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm">
+                                        <i class="bi bi-qr-code-scan me-1"></i> Buka Absen
+                                    </a>
+                                    <a href="{% url 'ekspor_absen_word' mk.id %}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold">
+                                        <i class="bi bi-file-earmark-word me-1"></i> Laporan
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <div class="opacity-50">
+                                    <i class="bi bi-journal-x fs-1 d-block mb-3"></i>
+                                    <h6 class="fw-bold">Belum Ada Data</h6>
+                                    <p class="small mb-0">Mata kuliah yang di-plot oleh Admin akan muncul di sini.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 p-3 bg-white rounded-4 border shadow-sm">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary-subtle p-2 rounded-circle me-3">
+                <i class="bi bi-info-circle-fill text-primary"></i>
+            </div>
+            <p class="mb-0 small text-muted">
+                <strong>Catatan Keamanan:</strong> Menu <strong>Buka Absen</strong> merekam lokasi dan waktu secara real-time. Pastikan Anda berada di area kelas saat mengaktifkan scanner absensi.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

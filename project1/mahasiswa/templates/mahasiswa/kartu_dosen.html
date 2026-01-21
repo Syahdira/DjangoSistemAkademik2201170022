@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kartu Dosen - {{ dsn.nama }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        
+        body { 
+            background: #f1f5f9; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+
+        .card-canvas {
+            width: 85.6mm;
+            height: 54mm;
+            background-image: url("{% static 'mahasiswa/images/bg_dosen.png' %}");
+            background-size: cover;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* FOTO: Bingkai Hijau Sesuai Desain */
+        .photo-area {
+            position: absolute;
+            top: 15.2mm; 
+            left: 4.8mm; 
+            width: 22.2mm; 
+            height: 30.2mm;
+            background: #fff;
+            border: 2px solid #84ff00; 
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+        .photo-area img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* INFO CONTAINER: Dirapikan agar teks memanjang ke kanan */
+        .info-container {
+            position: absolute;
+            top: 24.5mm;    
+            left: 33.5mm;   
+            width: 50mm;    /* Memberikan ruang lebih panjang ke kanan */
+            color: #1a1a1a;
+            z-index: 10;
+        }
+
+        .info-row {
+            display: grid;
+            grid-template-columns: 65px 8px 1fr; /* Lebar label pas untuk HOMEBASE */
+            font-size: 6.2pt; /* Ukuran diperkecil agar pas dalam satu baris */
+            font-weight: 800;
+            line-height: 1.8; 
+            text-transform: uppercase;
+            align-items: center;
+        }
+
+        /* Agar teks tidak turun ke bawah, tapi memanjang/terpotong rapi */
+        .dynamic-text {
+            white-space: nowrap; 
+            overflow: hidden;
+            text-overflow: ellipsis; /* Menambahkan titik tiga (...) jika nama sangat ekstrem panjangnya */
+            display: block;
+        }
+
+        /* QR CODE: Posisi tetap rapi di pojok */
+        .qr-area {
+            position: absolute;
+            bottom: 4.5mm;    
+            right: 5.2mm;
+            width: 36px;
+            height: 36px;
+            background: white;
+            padding: 1.5px;
+            border: 0.5px solid #ddd;
+            z-index: 20;
+        }
+        .qr-area img { width: 100%; height: 100%; }
+
+        /* Navigasi Tombol */
+        .button-group {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-print { background: #1e293b; }
+        .btn-save { background: #28a745; }
+
+        @media print {
+            body { background: none !important; padding: 0; margin: 0; display: block; }
+            .button-group { display: none !important; }
+            .card-canvas { box-shadow: none !important; border: none !important; position: absolute; top: 0; left: 0; }
+            @page { size: 85.6mm 54mm; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-canvas" id="kartuDosen">
+        <div class="photo-area">
+            {% if dsn.foto %}
+                <img src="{{ dsn.foto.url }}" alt="Foto Dosen">
+            {% else %}
+                <div style="font-size: 6pt; color: #ccc;">FOTO</div>
+            {% endif %}
+        </div>
+
+        <div class="info-container">
+            <div class="info-row">
+                <span>NAMA</span><span>:</span>
+                <span class="dynamic-text">{{ dsn.nama }}</span>
+            </div>
+            <div class="info-row">
+                <span>NIDN</span><span>:</span>
+                <span class="dynamic-text">{{ dsn.nidn }}</span>
+            </div>
+            <div class="info-row">
+                <span>HOMEBASE</span><span>:</span>
+                <span class="dynamic-text">{{ dsn.homebase }}</span>
+            </div>
+            <div class="info-row">
+                <span>NO.HP</span><span>:</span>
+                <span class="dynamic-text">{{ dsn.nohp }}</span>
+            </div>
+        </div>
+
+        <div class="qr-area">
+            <img src="data:image/png;base64,{{ qr_code }}" alt="QR Code">
+        </div>
+    </div>
+
+    <div class="button-group">
+        <button onclick="window.print()" class="btn btn-print">CETAK KARTU</button>
+        <button onclick="downloadKartu()" class="btn btn-save">SIMPAN PNG</button>
+    </div>
+
+    <script>
+        function downloadKartu() {
+            const element = document.getElementById("kartuDosen");
+            html2canvas(element, {
+                scale: 4,
+                useCORS: true,
+                backgroundColor: null
+            }).then(canvas => {
+                const link = document.createElement("a");
+                link.download = "KartuDosen_{{ dsn.nidn }}.png";
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+    </script>
+
+</body>
+</html>

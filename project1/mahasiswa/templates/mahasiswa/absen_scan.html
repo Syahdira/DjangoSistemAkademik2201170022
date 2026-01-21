@@ -1,0 +1,283 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Scanner Absensi | UPGRISBA{% endblock %}
+
+{% block content %}
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    /* Desain Bingkai Kamera Premium */
+    #reader {
+        width: 100%;
+        max-width: 450px;
+        margin: auto;
+        border: 6px solid #6366f1 !important;
+        border-radius: 24px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 20px 50px rgba(99, 102, 241, 0.25);
+    }
+    #reader video {
+        object-fit: cover !important;
+        border-radius: 18px;
+    }
+    .absensi-card {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        background: #fff;
+    }
+    .scan-status-box {
+        padding: 15px;
+        border-radius: 15px;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+    }
+    .table-responsive {
+        max-height: 480px;
+        overflow-y: auto;
+    }
+    /* Animasi Baris Baru */
+    .row-new {
+        animation: highlightSuccess 2s ease-out;
+    }
+    @keyframes highlightSuccess {
+        0% { background-color: #dcfce7; }
+        100% { background-color: transparent; }
+    }
+</style>
+
+<div class="container fade-up py-4">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card absensi-card p-4 text-center">
+                <div class="mb-3">
+                    <h4 class="fw-bold text-dark mb-1">{{ mk.nama_mk }}</h4>
+                    <span class="badge bg-primary-subtle text-primary px-3 rounded-pill">Sistem Absensi Digital</span>
+                </div>
+
+                <div class="scan-status-box mb-4">
+                    <div class="row g-2 text-start">
+                        <div class="col-6">
+                            <label class="small fw-bold text-muted mb-1"><i class="bi bi-calendar-check me-1"></i>PERTEMUAN</label>
+                            <select id="pertemuanKe" class="form-select form-select-sm rounded-pill border-primary fw-bold">
+                                {% for i in "123456789123456"|make_list %}
+                                    <option value="{{ forloop.counter }}">Pertemuan Ke-{{ forloop.counter }}</option>
+                                {% endfor %}
+                                <option value="16">Pertemuan Ke-16</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="small fw-bold text-muted mb-1"><i class="bi bi-camera me-1"></i>SUMBER</label>
+                            <select id="cameraSelection" class="form-select form-select-sm rounded-pill border-primary"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reader"></div>
+
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button id="btnStart" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-sm">
+                        <i class="bi bi-play-circle-fill me-2"></i>MULAI SCAN
+                    </button>
+                    <button id="btnStop" class="btn btn-danger rounded-pill px-5 py-2 fw-bold shadow-sm" style="display:none;">
+                        <i class="bi bi-stop-circle-fill me-2"></i>HENTIKAN
+                    </button>
+                </div>
+                
+                <div class="mt-4">
+                    <a href="{% url 'daftar_matakuliah' %}" class="btn btn-light btn-sm rounded-pill px-3 text-muted">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali ke Kurikulum
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card absensi-card">
+                <div class="card-header bg-white p-3 border-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-clock-history me-2"></i>Log Kehadiran</h5>
+                        <small class="text-muted" id="current-date">Memuat waktu...</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="d-block small text-muted">Total Hadir</span>
+                        <span class="badge bg-success rounded-pill px-3 fs-6" id="counter-absen">{{ riwayat_absen.count }}</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Data Mahasiswa</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-4">Waktu Scan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-list">
+                                {% for absen in riwayat_absen %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold text-dark">{{ absen.mahasiswa.nama }}</div>
+                                        <div class="small text-muted" style="font-size: 0.75rem;">NPM: {{ absen.mahasiswa.npm }}</div>
+                                    </td>
+                                    <td><span class="badge bg-info-subtle text-info">Pertemuan {{ absen.pertemuan_ke }}</span></td>
+                                    <td class="text-end pe-4 small text-muted">{{ absen.waktu_absen|date:"H:i" }} WIB</td>
+                                </tr>
+                                {% empty %}
+                                <tr id="empty-row">
+                                    <td colspan="3" class="text-center py-5 text-muted">
+                                        <i class="bi bi-camera-video fs-1 d-block mb-3 opacity-25"></i>
+                                        Belum ada data pindaian yang masuk hari ini.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const html5QrCode = new Html5Qrcode("reader");
+    const cameraSelect = document.getElementById('cameraSelection');
+    const pertemuanSelect = document.getElementById('pertemuanKe');
+    const beep = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+    let isProcessing = false;
+
+    // Tampilkan Tanggal Hari Ini
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    // 1. SCANNER SETUP
+    Html5Qrcode.getCameras().then(cameras => {
+        if (cameras && cameras.length) {
+            cameras.forEach(camera => {
+                const option = document.createElement('option');
+                option.value = camera.id;
+                option.text = camera.label || `Kamera ${cameraSelect.length + 1}`;
+                cameraSelect.appendChild(option);
+            });
+        }
+    }).catch(err => {
+        Swal.fire('Akses Ditolak', 'Pastikan izin kamera sudah diberikan di browser Anda.', 'error');
+    });
+
+    // 2. FUNGSI KIRIM DATA KE SERVER
+    const onScanSuccess = (decodedText) => {
+        if (isProcessing) return;
+        
+        let npmValue = "";
+        try {
+            const data = JSON.parse(decodedText);
+            npmValue = data.npm;
+        } catch (e) {
+            npmValue = decodedText; // Jika QR hanya berisi teks NPM
+        }
+
+        if (!npmValue) return;
+
+        isProcessing = true; // Kunci sementara agar tidak terjadi multiple hits
+
+        const formData = new FormData();
+        formData.append('npm', npmValue);
+        formData.append('pertemuan_ke', pertemuanSelect.value);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        fetch("{% url 'absen_mahasiswa' mk.id %}", {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'success') {
+                beep.play();
+                updateTableUI(npmValue, res.message);
+                
+                Toast.fire({ icon: 'success', title: res.message });
+            } else {
+                Swal.fire({
+                    icon: res.status === 'warning' ? 'warning' : 'error',
+                    title: 'Status Scan',
+                    text: res.message,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }
+            // Jeda 3 detik untuk orang berikutnya
+            setTimeout(() => { isProcessing = false; }, 3000);
+        })
+        .catch(err => {
+            isProcessing = false;
+            console.error("Fetch Error:", err);
+        });
+    };
+
+    // 3. UPDATE TABEL SECARA DINAMIS
+    function updateTableUI(npm, message) {
+        const tableBody = document.getElementById('attendance-list');
+        const emptyRow = document.getElementById('empty-row');
+        if (emptyRow) emptyRow.remove();
+
+        const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const pKe = pertemuanSelect.value;
+
+        const newRow = `
+            <tr class="row-new">
+                <td class="ps-4">
+                    <div class="fw-bold text-dark">Mahasiswa Terdeteksi</div>
+                    <div class="small text-muted">ID: ${npm}</div>
+                </td>
+                <td><span class="badge bg-success-subtle text-success">Pertemuan ${pKe}</span></td>
+                <td class="text-end pe-4 small text-muted">${time} WIB</td>
+            </tr>`;
+        tableBody.insertAdjacentHTML('afterbegin', newRow);
+
+        // Update Counter
+        const counter = document.getElementById('counter-absen');
+        counter.innerText = parseInt(counter.innerText) + 1;
+    }
+
+    // 4. TOMBOL KENDALI KAMERA
+    document.getElementById('btnStart').addEventListener('click', () => {
+        const cameraId = cameraSelect.value;
+        if (!cameraId) return Swal.fire('Error', 'Pilih sumber kamera!', 'warning');
+
+        document.getElementById('btnStart').style.display = 'none';
+        document.getElementById('btnStop').style.display = 'inline-block';
+
+        // Konfigurasi agar deteksi lebih tajam
+        const config = { 
+            fps: 20, 
+            qrbox: { width: 280, height: 280 },
+            aspectRatio: 1.0 
+        };
+
+        html5QrCode.start(cameraId, config, onScanSuccess)
+        .catch(err => {
+            Swal.fire('Gagal', 'Kamera sedang digunakan atau tidak aktif.', 'error');
+            document.getElementById('btnStart').style.display = 'inline-block';
+            document.getElementById('btnStop').style.display = 'none';
+        });
+    });
+
+    document.getElementById('btnStop').addEventListener('click', () => {
+        html5QrCode.stop().then(() => {
+            document.getElementById('btnStart').style.display = 'inline-block';
+            document.getElementById('btnStop').style.display = 'none';
+        });
+    });
+
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 2500,
+        timerProgressBar: true
+    });
+</script>
+{% endblock %}

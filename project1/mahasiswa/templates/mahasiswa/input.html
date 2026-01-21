@@ -1,0 +1,257 @@
+{% extends 'mahasiswa/base.html' %}
+
+{% block title %}Input Mahasiswa | UPGRISBA Admin{% endblock %}
+
+{% block content %}
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    .btn-gradient-blue {
+        background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
+        border: none; color: white; font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
+    }
+    .btn-gradient-blue:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 25px rgba(37, 99, 235, 0.3);
+        color: white;
+    }
+    #reader {
+        width: 100%; max-width: 450px; margin: auto;
+        border: 4px solid #3b82f6 !important; 
+        border-radius: 24px; overflow: hidden;
+        background-color: #000;
+    }
+    .scan-box {
+        background: white; border-radius: 20px;
+        padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    #zoom-container {
+        max-width: 400px; margin: 15px auto; padding: 10px;
+        background: #f8fafc; border-radius: 12px; display: none;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 animate__animated animate__fadeInUp">
+        
+        <div class="scan-box mb-4 text-center">
+            <h5 class="fw-bold mb-3"><i class="bi bi-qr-code-scan me-2 text-primary"></i>Auto-Detect Kartu Mahasiswa</h5>
+            
+            <div id="reader"></div>
+            
+            <div id="zoom-container">
+                <label class="form-label small fw-bold text-muted d-flex justify-content-between">
+                    <span><i class="bi bi-zoom-in"></i> Zoom Jarak Jauh</span>
+                    <span id="zoom-value">1x</span>
+                </label>
+                <input type="range" class="form-range" id="zoom-slider" min="1" max="5" step="0.1" value="1">
+            </div>
+
+            <div id="scan-status" class="mt-3 small fw-bold text-primary">Kamera mati. Klik "Buka Kamera" untuk auto-detect.</div>
+            
+            <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+                <button id="btnStart" class="btn btn-primary rounded-pill px-4 shadow-sm">
+                    <i class="bi bi-camera-fill me-1"></i> Buka Kamera
+                </button>
+                <button id="btnStop" class="btn btn-danger rounded-pill px-4 shadow-sm" style="display:none;">
+                    <i class="bi bi-camera-video-off-fill me-1"></i> Matikan Kamera
+                </button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 p-md-5 rounded-4" style="background: white;">
+            <div class="d-flex align-items-center mb-5">
+                <a href="{% url 'list_mahasiswa' %}" class="btn btn-light rounded-circle shadow-sm me-3 text-dark">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <h4 class="fw-bold mb-0 text-dark">Formulir Data Mahasiswa</h4>
+            </div>
+
+            <form method="POST" id="formMahasiswa" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-3 g-md-4">
+                    <div class="col-12 col-md-8">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Nama Lengkap</label>
+                        {{ form.nama }}
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-bold small text-muted text-uppercase">NPM</label>
+                        {{ form.npm }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Email Institusi</label>
+                        {{ form.email }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Nomor WhatsApp/HP</label>
+                        {{ form.whatsapp }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Program Studi</label>
+                        {{ form.jurusan }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Pendidikan Terakhir</label>
+                        {{ form.pendidikan_terakhir }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Tempat Lahir</label>
+                        {{ form.tempat_lahir }}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Tanggal Lahir</label>
+                        {{ form.tanggal_lahir }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-bold small text-muted text-uppercase">Alamat Lengkap</label>
+                        {{ form.alamat }}
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <button type="submit" class="btn btn-gradient-blue w-100 btn-lg rounded-pill py-3">
+                        <i class="bi bi-cloud-upload-fill me-2"></i> Simpan Data Mahasiswa
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- STYLING FORM ---
+    document.querySelectorAll('#formMahasiswa input, #formMahasiswa select, #formMahasiswa textarea').forEach(el => {
+        el.classList.add('form-control');
+        if(el.tagName === 'SELECT') el.classList.replace('form-control', 'form-select');
+        el.style.borderRadius = "10px";
+        el.style.backgroundColor = "#fcfcfc";
+    });
+
+    const html5QrCode = new Html5Qrcode("reader");
+    const statusText = document.getElementById('scan-status');
+    const zoomContainer = document.getElementById('zoom-container');
+    const zoomSlider = document.getElementById('zoom-slider');
+    const zoomValueDisplay = document.getElementById('zoom-value');
+    const beep = new Audio('https://www.soundjay.com/button/beep-07.mp3');
+
+    let isProcessing = false;
+    const SECURITY_SIGN = "UPGRISBA_2026_SECURE";
+
+    const fillForm = (decodedText) => {
+        if (isProcessing) return;
+        isProcessing = true;
+        
+        try {
+            let data = JSON.parse(decodedText);
+
+            // 1. VERIFIKASI KEAMANAN
+            if (data.sign !== SECURITY_SIGN) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kartu Tidak Valid!',
+                    text: 'Tanda tangan keamanan kartu tidak dikenali.',
+                    confirmButtonColor: '#ef4444'
+                });
+                isProcessing = false;
+                return;
+            }
+
+            beep.play();
+            stopCamera();
+
+            // 2. PROSES FILLING FORM (DIPERBAIKI)
+            // Menyamakan kunci JSON dari views.py dengan name atribut HTML
+            if (data.nama) document.querySelector('[name="nama"]').value = data.nama;
+            if (data.npm) document.querySelector('[name="npm"]').value = data.npm;
+            if (data.email) document.querySelector('[name="email"]').value = data.email;
+            if (data.wa) document.querySelector('[name="whatsapp"]').value = data.wa;
+            if (data.tempat) document.querySelector('[name="tempat_lahir"]').value = data.tempat;
+            if (data.alamat) document.querySelector('[name="alamat"]').value = data.alamat;
+            if (data.tgl) document.querySelector('[name="tanggal_lahir"]').value = data.tgl;
+
+            // PERBAIKAN JURUSAN & PENDIDIKAN
+            if (data.prodi) {
+                let jurInput = document.querySelector('[name="jurusan"]');
+                if(jurInput) jurInput.value = data.prodi;
+            }
+            if (data.pendidikan) {
+                let pendInput = document.querySelector('[name="pendidikan_terakhir"]');
+                if(pendInput) pendInput.value = data.pendidikan;
+            }
+
+            // 3. AUTO SUBMIT
+            Swal.fire({
+                icon: 'success',
+                title: 'Data Ditemukan!',
+                text: 'Memproses data ' + data.nama + '...',
+                showConfirmButton: false,
+                timer: 2000,
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            }).then(() => {
+                document.getElementById('formMahasiswa').submit();
+            });
+
+        } catch (e) {
+            isProcessing = false;
+            Swal.fire('Error', 'Format QR tidak sesuai standar sistem.', 'warning');
+        }
+    };
+
+    const startCamera = () => {
+        isProcessing = false;
+        const config = { 
+            fps: 30, 
+            qrbox: (viewWidth, viewHeight) => {
+                let size = Math.min(viewWidth, viewHeight) * 0.8;
+                return { width: size, height: size };
+            },
+            aspectRatio: 1.0,
+            videoConstraints: {
+                facingMode: "environment",
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            }
+        };
+
+        html5QrCode.start({ facingMode: "environment" }, config, (text) => {
+            fillForm(text);
+        })
+        .then(() => {
+            document.getElementById('btnStart').style.display = 'none';
+            document.getElementById('btnStop').style.display = 'inline-block';
+            statusText.innerHTML = '<span class="text-success fw-bold animate__animated animate__flash animate__infinite">Auto-Detect Aktif...</span>';
+            
+            const track = html5QrCode.getRunningTrack();
+            const caps = track.getCapabilities();
+            if (caps.zoom) {
+                zoomContainer.style.display = 'block';
+                zoomSlider.min = caps.zoom.min;
+                zoomSlider.max = caps.zoom.max;
+                zoomSlider.step = caps.zoom.step;
+                zoomSlider.oninput = (e) => {
+                    track.applyConstraints({ advanced: [{ zoom: e.target.value }] });
+                    zoomValueDisplay.innerText = parseFloat(e.target.value).toFixed(1) + "x";
+                };
+            }
+        }).catch(err => {
+            statusText.innerHTML = '<span class="text-danger">Akses kamera gagal!</span>';
+        });
+    };
+
+    const stopCamera = () => {
+        html5QrCode.stop().then(() => {
+            document.getElementById('btnStart').style.display = 'inline-block';
+            document.getElementById('btnStop').style.display = 'none';
+            zoomContainer.style.display = 'none';
+            statusText.innerHTML = "Kamera Berhenti.";
+        }).catch(err => console.warn(err));
+    };
+
+    document.getElementById('btnStart').addEventListener('click', startCamera);
+    document.getElementById('btnStop').addEventListener('click', stopCamera);
+</script>
+{% endblock %}

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Portal Login | UPGRISBA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        :root {
+            --bg-dark: #020617; /* Latar gelap pekat seperti welcome */
+            --accent-color: #38bdf8;
+            --glass-bg: rgba(15, 23, 42, 0.8);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            /* Gradasi abstrak mirip halaman welcome */
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(37, 99, 235, 0.12) 0px, transparent 50%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .login-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            padding: 2rem 2.2rem;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            width: 100%;
+            max-width: 360px; /* Diperkecil sesuai permintaan */
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+        }
+
+        .logo-box {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+            color: white;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin: 0 auto 1.2rem;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+
+        h3 {
+            color: white;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 0.2rem;
+        }
+
+        .sub-title {
+            color: #94a3b8;
+            font-size: 0.8rem;
+            margin-bottom: 1.8rem;
+        }
+
+        /* Role Switcher */
+        .role-selector {
+            display: flex;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .role-option { flex: 1; }
+        .role-option input { display: none; }
+
+        .role-label {
+            display: block;
+            padding: 7px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #64748b;
+            transition: 0.3s;
+        }
+
+        .role-option input:checked + .role-label {
+            background: #38bdf8;
+            color: #020617;
+        }
+
+        /* Input Styles */
+        .form-group { text-align: left; margin-bottom: 1rem; }
+        .form-label {
+            color: #94a3b8;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-left: 5px;
+            margin-bottom: 0.4rem;
+        }
+
+        .input-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-container i {
+            position: absolute;
+            left: 15px;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 10px 15px 10px 40px;
+            color: white;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+
+        .form-control:focus {
+            background: rgba(0, 0, 0, 0.4);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
+            color: white;
+        }
+
+        .btn-login {
+            background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            width: 100%;
+            margin-top: 0.8rem;
+            transition: 0.3s;
+            font-size: 0.85rem;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 1.5rem;
+            color: #475569;
+            text-decoration: none;
+            font-size: 0.75rem;
+            transition: 0.3s;
+        }
+
+        .back-link:hover { color: var(--accent-color); }
+    </style>
+</head>
+<body>
+
+<div class="login-card animate__animated animate__zoomIn">
+    <div class="logo-box">
+        <i class="bi bi-shield-lock-fill"></i>
+    </div>
+    
+    <h3>UPGRISBA</h3>
+    <div class="sub-title">Sistem Informasi Akademik</div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-danger py-2 small mb-3" style="font-size: 0.7rem; border-radius: 10px;">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+        
+        <div class="role-selector">
+            <div class="role-option">
+                <input type="radio" name="role" id="mhs" value="mahasiswa" checked onchange="updateLabel()">
+                <label for="mhs" class="role-label">Mahasiswa</label>
+            </div>
+            <div class="role-option">
+                <input type="radio" name="role" id="dsn" value="dosen" onchange="updateLabel()">
+                <label for="dsn" class="role-label">Dosen</label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" id="id-label">NPM MAHASISWA</label>
+            <div class="input-container">
+                <i class="bi bi-person"></i>
+                <input type="text" name="username" class="form-control" placeholder="Masukkan ID" required>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">KATA SANDI</label>
+            <div class="input-container">
+                <i class="bi bi-key"></i>
+                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-login">MASUK KE SISTEM</button>
+    </form>
+    
+    <a href="/" class="back-link">
+        <i class="bi bi-arrow-left me-1"></i> Kembali ke Beranda
+    </a>
+</div>
+
+<script>
+    function updateLabel() {
+        const mhsRadio = document.getElementById('mhs');
+        const label = document.getElementById('id-label');
+        label.innerText = mhsRadio.checked ? "NPM MAHASISWA" : "NIDN DOSEN";
+    }
+</script>
+
+</body>
+</html>
